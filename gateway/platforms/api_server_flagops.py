@@ -4345,8 +4345,18 @@ class APIServerFlagOpsAdapter(BasePlatformAdapter):
     # BasePlatformAdapter interface
     # ------------------------------------------------------------------
 
-    async def connect(self) -> bool:
-        """Start the aiohttp web server."""
+    async def connect(self, *, is_reconnect: bool = False) -> bool:
+        """Start the aiohttp web server.
+
+        ``is_reconnect`` is part of the BasePlatformAdapter.connect contract:
+        the gateway reconnect watcher recovers a dropped platform by calling
+        ``connect(is_reconnect=True)``. This adapter holds no server-side
+        update queue to preserve across an outage (clients re-POST to /v1/runs),
+        so the flag is accepted and ignored — but it MUST be accepted or every
+        reconnect dies with ``connect() got an unexpected keyword argument
+        'is_reconnect'``.
+        """
+        del is_reconnect
         if not AIOHTTP_AVAILABLE:
             logger.warning("[%s] aiohttp not installed", self.name)
             return False
